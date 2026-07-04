@@ -1,4 +1,9 @@
+mod mouse;
+mod protocol;
+
 use futures_util::StreamExt;
+use mouse::MouseController;
+use protocol::ClientMessage;
 use tokio::net::TcpListener;
 use tokio_tungstenite::accept_async;
 
@@ -23,38 +28,60 @@ async fn main() {
 
         println!("Client connected: {}", address);
 
-        tokio::spawn(async move {
-            let ws_stream = accept_async(stream)
-                .await
-                .expect("WebSocket handshake failed");
+        let ws_stream = accept_async(stream)
+            .await
+            .expect("WebSocket handshake failed");
 
-            println!("WebSocket established.");
+        println!("WebSocket established.");
 
-            let (_write, mut read) = ws_stream.split();
+        let (_write, mut read) = ws_stream.split();
 
-            while let Some(message) = read.next().await {
-                match message {
-                    Ok(msg) => {
-                        if msg.is_text() {
-                            println!("Received: {}", msg.to_text().unwrap());
-                        }
+        // Enigo lives only in this connection.
+        // This avoids the Send problem on macOS.
+        let mut mouse = MouseController::new();
 
-                        if msg.is_binary() {
-                            println!("Received binary data");
-                        }
+        while let Some(message) = read.next().await {
+            match message {
+                Ok(msg) => {
+                    if msg.is_text() {
+                        let text = msg.to_text().unwrap();
 
-                        if msg.is_close() {
-                            println!("Client disconnected");
-                            break;
+                        println!("Received: {}", text);
+
+                        match serde_json::from_str::<ClientMessage>(text) {
+                            Ok(command) => match command {
+                                ClientMessage::Move { dx, dy } => {
+                                    mouse.move_relative(dx, dy);
+                                }
+
+                                ClientMessage::LeftClick => {
+                                    mouse.left_click();
+                                }
+
+                                ClientMessage::RightClick => {
+                                    mouse.right_click();
+                                }
+                            },
+
+                            Err(e) => {
+                                println!("Invalid JSON: {}", e);
+                            }
                         }
                     }
 
-                    Err(e) => {
-                        println!("Error: {}", e);
+                    if msg.is_close() {
+                        println!("Client disconnected.");
                         break;
                     }
                 }
+
+                Err(e) => {
+                    println!("WebSocket error: {}", e);
+                    break;
+                }
             }
-        });
+        }
+
+        println!("Waiting for next client...");
     }
 }
