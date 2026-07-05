@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RemoteMouse Desktop</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        background: #111827;
+        color: white;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+      .card {
+        background: #1f2937;
+        border-radius: 16px;
+        padding: 24px;
+        max-width: 480px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      }
+      code {
+        background: #374151;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>RemoteMouse Desktop</h1>
+      <p>The server is running and ready to accept remote pointer input.</p>
+      <p>Use the app from your phone or browser at <code>ws://localhost:8080</code>.</p>
+    </div>
+  </body>
+</html>
